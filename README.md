@@ -1,4 +1,90 @@
-# DeskFlow - Multi-Tenant Support-Ticket SaaS Backend
+# DeskFlow - Multi-Tenant Support-Ticket SaaS (full stack)
+
+| Part | Folder | Technology |
+|---|---|---|
+| **Backend** (Assignment 3, reused) | `src/`, `workers/` | Node 22, Express 5, MongoDB, Redis, Kafka, Socket.IO |
+| **Frontend** (Assignment 4, new) | `frontend/` | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query 5, zod |
+
+One monorepo: the Assignment 4 frontend sits on top of the Assignment 3 backend. Added to the backend for A4:
+`GET /api/v1/plans` (public), `POST /api/v1/auth/register` (alias of `/tenants/register`), `PATCH /api/v1/users/:id/role` (admin),
+and ticket search `q` now matches title **and** description.
+
+- Deployed frontend (Vercel): **<paste your Vercel URL here>**
+- Deployed backend: **<paste your backend URL here>**   (or use Docker Compose below)
+- Backend repository link and frontend repository link: this one repository (monorepo).
+
+## Start the whole project in 5 commands
+
+Requirements: Node.js 20+ and Docker Desktop (running). Works in PowerShell and bash.
+
+```
+git clone https://github.com/Amna-223/DeskFlow.git
+cd DeskFlow
+docker compose -f docker-compose.full.yml up -d --build --wait
+docker compose -f docker-compose.full.yml run --rm api node scripts/seed.js
+cd frontend; npm install; npm run dev
+```
+
+Open **http://localhost:3001** (frontend). The backend API is on http://localhost:3000.
+Log in with `customer1@acme.test`, `agent1@acme.test` or `admin@acme.test`, password `Password123!`.
+
+Stop everything: `docker compose -f docker-compose.full.yml down` (add `-v` to also delete the data).
+
+> `docker-compose.full.yml` starts MongoDB, Redis, Kafka, the API and both consumers with ONE command.
+> The older `docker-compose.yml` (infrastructure only, API run with `npm run start:all`) still works for backend development.
+> Do not run both at the same time (same ports).
+
+## Frontend environment variables
+
+`frontend/.env.example` (copy to `frontend/.env.local`; the defaults already work locally):
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `BACKEND_URL` | server only | Backend root WITHOUT `/api/v1`, e.g. `http://localhost:3000` |
+| `NEXT_PUBLIC_SOCKET_URL` | browser | Socket.IO URL of the backend, must be reachable from the user's device |
+
+Backend variables are in `.env.example` (root). For a deployed backend also set `CORS_ORIGIN` to your Vercel URL
+(needed by Socket.IO) and use a real `JWT_ACCESS_SECRET`.
+
+## Pages and rendering strategies
+
+Matches the `npm run build` output (symbols `○` static, `ƒ` dynamic). Details: `docs/A4-rendering-strategy.md`.
+
+| Page | Strategy | Build symbol | Why |
+|---|---|---|---|
+| `/` | SSG | `○` | Marketing text is the same for everybody, so it is built once and served from the CDN. |
+| `/pricing` | ISR, 120 s | `○` with `Revalidate 2m` | Plans change rarely: built from `GET /plans`, then regenerated in the background at most every 2 minutes. |
+| `/login`, `/register` | SSG (static shell + client form) | `○` | No user data; only the form is interactive. |
+| `/dashboard` | SSR | `ƒ` | Per-user numbers behind a login must be fresh on every request. |
+| `/tickets` | Dynamic server shell + client fetching (TanStack Query) | `ƒ` | Session check on the server; list, filters, search and pagination load in the browser. |
+| `/tickets/[id]` | SSR + client updates | `ƒ` | First paint is server-rendered and personalised; live updates and the optimistic status change run in the browser. |
+| `/admin/users` | SSR | `ƒ` | Role check on the server; non-admins get a real HTTP 403 page. |
+
+## Tests
+
+```
+cd frontend
+npm test                 # Jest + React Testing Library (15 tests)
+npm run test:e2e         # Playwright (needs the backend running + seeded; builds and starts the frontend itself)
+cd ..
+npm run a4:newman        # Postman collection with assertions (needs the backend running)
+```
+
+First time for Playwright: `npx playwright install chromium`.
+CI (`.github/workflows/ci.yml`) runs lint, type-check, unit tests and the build on every push, then Newman and Playwright against the Docker Compose backend.
+
+## Deployment
+
+**Frontend on Vercel:** import the GitHub repository, set **Root Directory = `frontend`**, add the two environment variables above
+(`BACKEND_URL`, `NEXT_PUBLIC_SOCKET_URL` = your backend URL), deploy.
+**Backend on Render** (Docker): New Web Service from this repo (root directory `.`, it finds the `Dockerfile`), set `MONGO_URI`
+(MongoDB Atlas free cluster), `JWT_ACCESS_SECRET`, `CORS_ORIGIN` (= your Vercel URL), optional `REDIS_URL`.
+Redis and Kafka are optional by design: without them the API runs in "degraded" mode (no cache, no events). Render free services
+sleep when idle, so open the backend URL once before a demo.
+
+---
+
+# Backend details (Assignment 3)
 
 Node.js 22 + Express 5 (routes > controllers > services > models), MongoDB/Mongoose, Socket.IO 4.8,
 Redis 7 (cache + rate limit), Apache Kafka 3.9 (event streaming). Backend only (no frontend).

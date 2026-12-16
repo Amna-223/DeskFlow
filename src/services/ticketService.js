@@ -94,7 +94,10 @@ function buildFilter(user, q) {
   if (q.assignee === 'unassigned') filter.assignee = null;
   else if (q.assignee === 'me') filter.assignee = user.id;
   else if (q.assignee) filter.assignee = q.assignee;
-  if (q.q) filter.title = { $regex: escapeRegex(q.q), $options: 'i' };
+  if (q.q) {
+    const rx = { $regex: escapeRegex(q.q), $options: 'i' };
+    filter.$or = [{ title: rx }, { description: rx }]; // search text matches title or description
+  }
   return filter;
 }
 

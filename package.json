@@ -15,7 +15,11 @@
     "demo": "node scripts/acceptanceDemo.js",
     "dlq:read": "node scripts/readDlq.js",
     "replay-event": "node scripts/replayEvent.js",
-    "postman:gen": "node scripts/genPostman.js"
+    "postman:gen": "node scripts/genPostman.js",
+    "a4:postman": "node scripts/genPostmanA4.js",
+    "a4:newman": "npx --yes newman@6.2.3 run postman/DeskFlow-A4.postman_collection.json -e postman/DeskFlow-local.postman_environment.json",
+    "fe:install": "npm --prefix frontend install",
+    "fe:dev": "npm --prefix frontend run dev"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

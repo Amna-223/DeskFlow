@@ -1,0 +1,90 @@
+name: CI
+
+# Runs on every push and pull request: lint, type-check, unit tests and the production build of the
+# frontend, then the integration job (Newman API tests + Playwright browser tests) against the real backend.
+on:
+  push:
+  pull_request:
+
+jobs:
+  frontend:
+    name: Frontend - lint, type-check, unit tests, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type-check
+        run: npm run typecheck
+      - name: Unit tests (Jest + React Testing Library)
+        run: npm test -- --ci
+      - name: Build
+        run: npm run build
+        env:
+          BACKEND_URL: http://localhost:3000
+          NEXT_PUBLIC_SOCKET_URL: http://localhost:3000
+
+  integration:
+    name: Backend API (Newman) + browser tests (Playwright)
+    runs-on: ubuntu-latest
+    needs: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Start the backend (MongoDB, Redis, Kafka, API, workers)
+        run: |
+          echo "JWT_ACCESS_SECRET=$(openssl rand -hex 32)" > .env
+          echo "LOGIN_RATE_LIMIT=1000" >> .env
+          docker compose -f docker-compose.full.yml up -d --build --wait
+
+      - name: Seed demo data (Acme and Globex)
+        run: docker compose -f docker-compose.full.yml run --rm api node scripts/seed.js
+
+      - name: API contract tests (Postman collection with Newman)
+        run: npx --yes newman@6.2.3 run postman/DeskFlow-A4.postman_collection.json -e postman/DeskFlow-local.postman_environment.json --reporters cli,junit --reporter-junit-export newman-results.xml
+
+      - name: Install frontend and the Playwright browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Playwright tests
+        working-directory: frontend
+        run: npm run test:e2e
+        env:
+          CI: "true"
+          BACKEND_URL: http://localhost:3000
+          NEXT_PUBLIC_SOCKET_URL: http://localhost:3000
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            newman-results.xml
+            frontend/playwright-report
+            frontend/test-results
+
+      - name: Backend logs (on failure)
+        if: failure()
+        run: docker compose -f docker-compose.full.yml logs --no-color --tail=200
+
+      - name: Stop the backend
+        if: always()
+        run: docker compose -f docker-compose.full.yml down -v

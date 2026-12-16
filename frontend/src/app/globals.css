@@ -1,0 +1,67 @@
+@import 'tailwindcss';
+
+/* class-based dark mode: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Semantic colours: one set per theme, so text stays readable in both. */
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --border: #cbd5e1;
+  --muted: #475569;
+  --muted-bg: #e2e8f0;
+  --primary: #4338ca;
+  --primary-hover: #3730a3;
+  --primary-fg: #ffffff;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+  --ring: #4f46e5;
+}
+.dark {
+  --background: #0b1120;
+  --foreground: #e2e8f0;
+  --card: #111827;
+  --border: #334155;
+  --muted: #a5b4c8;
+  --muted-bg: #1e293b;
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --primary-fg: #0b1120;
+  --danger: #fca5a5;
+  --danger-bg: #450a0a;
+  --ring: #a5b4fc;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-bg: var(--muted-bg);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

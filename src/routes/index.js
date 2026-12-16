@@ -10,11 +10,14 @@ const auth = require('../controllers/authController');
 const users = require('../controllers/userController');
 const tickets = require('../controllers/ticketController');
 const audit = require('../controllers/auditController');
+const plans = require('../controllers/plansController');
 
 const { ADMIN, AGENT } = ROLES;
 
 // ---- public ----
+router.get('/plans', plans.list); // public pricing plans (Assignment 4)
 router.post('/tenants/register', validate(v.registerTenant), tenants.register);
+router.post('/auth/register', validate(v.registerTenant), tenants.register); // alias required by Assignment 4
 router.post('/auth/login', validate(v.login), loginRateLimit, auth.login);
 router.post('/auth/refresh', validate(v.refresh), auth.refresh);
 router.post('/auth/logout', validate(v.logout), auth.logout);
@@ -32,6 +35,7 @@ router.get('/users', requireRole(ADMIN, AGENT), validate(v.listUsers), users.lis
 router.post('/users', requireRole(ADMIN), validate(v.createUser), users.create);
 router.get('/users/:id', requireRole(ADMIN, AGENT), validate(v.idParam), users.get);
 router.patch('/users/:id', requireRole(ADMIN), validate(v.updateUser), users.update);
+router.patch('/users/:id/role', requireRole(ADMIN), validate(v.updateRole), users.updateRole);
 router.delete('/users/:id', requireRole(ADMIN), validate(v.idParam), users.remove);
 
 router.post('/tickets', validate(v.createTicket), tickets.create);

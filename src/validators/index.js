@@ -36,6 +36,7 @@ const updateUser = {
     })
     .refine((b) => Object.keys(b).length > 0, { message: 'at least one field is required' }),
 };
+const updateRole = { params: idParam, body: z.object({ role: z.enum(Object.values(ROLES)) }) };
 const listUsers = {
   query: z.object({ ...pagination, role: z.enum(Object.values(ROLES)).optional() }),
 };
@@ -94,7 +95,7 @@ const listAudit = {
 
 module.exports = {
   registerTenant, login, refresh, logout, updateTenant, tenantIdParam,
-  createUser, updateUser, listUsers, idParam: { params: idParam },
+  createUser, updateUser, updateRole, listUsers, idParam: { params: idParam },
   createTicket, updateTicket, listTickets,
   ticketIdParam, addComment, listComments, listAudit,
 };
