@@ -9,4 +9,4 @@ COPY workers ./workers
 COPY scripts ./scripts
 COPY public ./public
 EXPOSE 3000
-CMD ["node", "src/server.js"]
+CMD ["node", "scripts/start.js"]
