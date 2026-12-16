@@ -12,7 +12,8 @@ export const revalidate = 120;
 
 async function getPlans(): Promise<Plan[]> {
   try {
-    const res = await fetch(`${API_BASE}/plans`, { next: { revalidate: 120 } });
+    // 10 s limit: a sleeping free-tier backend must not make the build wait forever.
+    const res = await fetch(`${API_BASE}/plans`, { next: { revalidate: 120 }, signal: AbortSignal.timeout(10_000) });
     if (!res.ok) throw new Error(`GET /plans returned ${res.status}`);
     return ((await res.json()) as { data: Plan[] }).data;
   } catch (err) {
